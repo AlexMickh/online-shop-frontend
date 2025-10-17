@@ -1,6 +1,30 @@
 import axios, { HttpStatusCode } from "axios"
 import { ErrorBadRequest } from "../../utils/errors/badRequest.error"
 
+export interface CartItem {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  image: string;
+}
+
+export interface OrderData {
+  items: CartItem[];
+  total: number;
+  deliveryType: 'pickup' | 'courier';
+  paymentType: 'immediately' | 'onDelivery';
+  paymentMethod: 'balance' | 'qcassa';
+  address?: string;
+}
+
+export interface PaymentResponse {
+  success: boolean;
+  orderId?: string;
+  message?: string;
+  redirectUrl?: string;
+}
+
 export const register = async (login: string, email: string, password: string) => {
     try {
         await axios.post('http://localhost:8080/auth/register', { login, email, password })
@@ -110,6 +134,42 @@ export const getUserOrders = async () => {
     } catch (error) {
         if (axios.isAxiosError(error)) {
             throw new Error('Failed to load orders')
+        }
+        throw error
+    }
+}
+
+export const processPayment = async (orderData: OrderData): Promise<PaymentResponse> => {
+    try {
+        const response = await axios.post('http://localhost:8080/payment/process', orderData)
+        return response.data
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            if (error.status === HttpStatusCode.BadRequest) {
+                throw new ErrorBadRequest('Invalid payment data')
+            } else if (error.status === HttpStatusCode.PaymentRequired) {
+                throw new Error('Insufficient funds')
+            } else if (error.status === HttpStatusCode.Unauthorized) {
+                throw new Error('User not authenticated')
+            } else {
+                throw new Error('Payment processing failed')
+            }
+        }
+        throw error
+    }
+}
+
+export const getCartItems = async (): Promise<CartItem[]> => {
+    try {
+        const response = await axios.get('http://localhost:8080/cart/items')
+        return response.data
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            if (error.status === HttpStatusCode.Unauthorized) {
+                throw new Error('User not authenticated')
+            } else {
+                throw new Error('Failed to load cart items')
+            }
         }
         throw error
     }
