@@ -25,6 +25,24 @@ export interface PaymentResponse {
   redirectUrl?: string;
 }
 
+export interface UserBalance {
+  balance: number;
+  currency: string;
+}
+
+export interface UserOrder {
+  id: string;
+  items: Array<{
+    id: string;
+    name: string;
+    price: number;
+    quantity: number;
+  }>;
+  total: number;
+  status: 'pending' | 'completed' | 'cancelled';
+  createdAt: string;
+}
+
 export const register = async (login: string, email: string, password: string) => {
     try {
         await axios.post('http://localhost:8080/auth/register', { login, email, password })
@@ -73,7 +91,7 @@ export const getUserProfile = async () => {
 
 // Обновление профиля
 export const updateProfile = async (profileData: {
-    name?: string;
+    login?: string;
     email?: string;
     password?: string;
 }) => {
@@ -98,18 +116,6 @@ export const logout = async () => {
     } catch (error) {
         if (axios.isAxiosError(error)) {
             throw new Error('Failed to logout')
-        }
-        throw error
-    }
-}
-
-export const getNotifications = async () => {
-    try {
-        const response = await axios.get('http://localhost:8080/notifications')
-        return response.data
-    } catch (error) {
-        if (axios.isAxiosError(error)) {
-            throw new Error('Failed to load notifications')
         }
         throw error
     }
